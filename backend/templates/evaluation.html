@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Model Evaluation{% endblock %}{% block heading %}Model Evaluation{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Held-out test set</div><h1>Model Evaluation</h1>
+  <p>All numbers are recomputed with scikit-learn from the model's real predictions on the test patients — never from training data.</p></div>
+  <a class="btn btn-light" href="{{ url_for('pages.disease_analysis') }}">{{ icon('pie', 18) }} Individual disease analysis</a></div>
+
+{% if not metrics.available %}
+<div class="alert alert-danger"><strong>Evaluation not available.</strong> {{ metrics.reason }}</div>
+{% else %}
+{% set o = metrics.overall %}
+<div class="row g-3 mb-3">
+  {% for label, val, note in [
+    ('Accuracy', '%.2f%%'|format(o.accuracy*100), o.support ~ ' test images'),
+    ('Macro precision', '%.3f'|format(o.macro.precision), 'mean over 5 classes'),
+    ('Macro recall', '%.3f'|format(o.macro.recall), 'sensitivity'),
+    ('Macro F1-score', '%.3f'|format(o.macro.f1), 'mean over 5 classes'),
+    ('Macro specificity', '%.3f'|format(o.macro.specificity), 'one-vs-rest'),
+    ('ROC-AUC (macro)', ('%.3f'|format(o.roc_auc_macro)) if o.roc_auc_macro is not none else 'Not available', 'one-vs-rest')] %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="card-x"><div class="stat-label">{{ label }}</div><div class="stat-value">{{ val }}</div><div class="stat-note">{{ note }}</div></div></div>
+  {% endfor %}
+</div>
+
+{% for n in metrics.notes %}<div class="disclaimer mb-2">{{ icon('alert', 18) }}<div>{{ n }}</div></div>{% endfor %}
+
+<div class="card-x mt-3 mb-3">
+  <div class="card-head"><div><h2>Classification report</h2><p class="card-sub">{{ o.support }} test images from {{ o.test_patients }} patients · sensitivity = recall</p></div></div>
+  <div class="table-wrap"><table class="tbl" id="reportTable"><thead><tr><th>Class</th><th class="num">Precision</th><th class="num">Recall (sensitivity)</th><th class="num">F1-score</th><th class="num">Specificity</th><th class="num">ROC-AUC</th><th class="num">Support</th></tr></thead><tbody>
+  {% for c in metrics.classes %}{% set v = metrics.per_class[c] %}
+  <tr><td><span class="dis-badge" style="--c:{{ CLASS_COLORS[c] }}">{{ c }}</span></td><td class="num">{{ '%.4f'|format(v.precision) }}</td><td class="num">{{ '%.4f'|format(v.recall) }}</td><td class="num">{{ '%.4f'|format(v.f1) }}</td><td class="num">{{ '%.4f'|format(v.specificity) }}</td><td class="num">{{ '%.4f'|format(v.roc_auc) if v.roc_auc is not none else 'n/a' }}</td><td class="num">{{ v.support }}</td></tr>{% endfor %}
+  <tr class="avg"><td>Accuracy</td><td></td><td></td><td class="num">{{ '%.4f'|format(o.accuracy) }}</td><td></td><td></td><td class="num">{{ o.support }}</td></tr>
+  <tr class="avg"><td>Macro average</td><td class="num">{{ '%.4f'|format(o.macro.precision) }}</td><td class="num">{{ '%.4f'|format(o.macro.recall) }}</td><td class="num">{{ '%.4f'|format(o.macro.f1) }}</td><td class="num">{{ '%.4f'|format(o.macro.specificity) }}</td><td class="num">{{ '%.4f'|format(o.roc_auc_macro) if o.roc_auc_macro is not none else 'n/a' }}</td><td class="num">{{ o.support }}</td></tr>
+  <tr class="avg"><td>Weighted average</td><td class="num">{{ '%.4f'|format(o.weighted.precision) }}</td><td class="num">{{ '%.4f'|format(o.weighted.recall) }}</td><td class="num">{{ '%.4f'|format(o.weighted.f1) }}</td><td class="num">{{ '%.4f'|format(o.weighted.specificity) }}</td><td></td><td class="num">{{ o.support }}</td></tr>
+  </tbody></table></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-7"><div class="card-x">
+    <div class="card-head"><div><h2>Confusion matrix</h2><p class="card-sub">Rows = true class · columns = predicted class</p></div>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Matrix display">
+        <button type="button" class="btn btn-primary" id="cmCounts">Counts</button><button type="button" class="btn btn-light" id="cmNorm">% of true class</button></div></div>
+    <div class="table-wrap"><div class="cm-axis">Predicted class</div><table class="cm" id="cmTable"></table></div>
+  </div></div>
+  <div class="col-xl-5"><div class="card-x">
+    <div class="card-head"><div><h2>Accuracy chart</h2><p class="card-sub">One-vs-rest accuracy per class, and overall accuracy</p></div></div>
+    <div class="chart-box tall"><canvas id="accChart"></canvas><div class="chart-fallback"></div></div>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card-x"><div class="card-head"><h2>Precision comparison</h2></div><div class="chart-box"><canvas id="precChart"></canvas><div class="chart-fallback"></div></div></div></div>
+  <div class="col-lg-4"><div class="card-x"><div class="card-head"><h2>Recall comparison</h2></div><div class="chart-box"><canvas id="recChart"></canvas><div class="chart-fallback"></div></div></div></div>
+  <div class="col-lg-4"><div class="card-x"><div class="card-head"><h2>F1-score comparison</h2></div><div class="chart-box"><canvas id="f1Chart"></canvas><div class="chart-fallback"></div></div></div></div>
+</div>
+
+<div class="card-x mb-3">
+  <div class="card-head"><div><h2>Training history</h2>
+    {% if history.available %}<p class="card-sub">{{ history.epochs|length }} epochs · the website's checkpoint is the epoch with the lowest validation loss (epoch {{ history.best_epoch_by_validation_loss }})</p>{% endif %}</div></div>
+  {% if history.available %}
+  <div class="row g-3">
+    <div class="col-md-6"><div class="stat-label mb-1">Training accuracy</div><div class="chart-box short"><canvas id="trAcc"></canvas><div class="chart-fallback"></div></div></div>
+    <div class="col-md-6"><div class="stat-label mb-1">Validation accuracy</div><div class="chart-box short"><canvas id="vaAcc"></canvas><div class="chart-fallback"></div></div></div>
+    <div class="col-md-6"><div class="stat-label mb-1">Training loss</div><div class="chart-box short"><canvas id="trLoss"></canvas><div class="chart-fallback"></div></div></div>
+    <div class="col-md-6"><div class="stat-label mb-1">Validation loss</div><div class="chart-box short"><canvas id="vaLoss"></canvas><div class="chart-fallback"></div></div></div>
+  </div>
+  {% else %}<div class="empty"><strong>Not available</strong><span>{{ history.reason }}</span></div>{% endif %}
+</div>
+
+<div class="card-x">
+  <div class="card-head"><div><h2>How these numbers were checked</h2></div></div>
+  <ul class="small mb-0">
+    <li>Source: <code>{{ metrics.source_file }}</code> — {{ metrics.checks.rows }} test-set predictions written by the training script with the selected checkpoint.</li>
+    <li>Prediction = class with the highest model probability: {{ metrics.checks.argmax_matches_saved_labels }} of {{ metrics.checks.rows }} match the labels saved by the training script.</li>
+    <li>Per-class values computed from the confusion matrix agree with scikit-learn's report (max difference {{ '%.1e'|format(metrics.checks.per_class_vs_sklearn_max_abs_diff) }}).</li>
+    {% if metrics.checks.training_script_metrics_file %}<li>Overall metrics {{ 'agree with' if metrics.checks.agrees_with_training_script else 'DIFFER from' }} <code>{{ metrics.checks.training_script_metrics_file }}</code> (max difference {{ '%.1e'|format(metrics.checks.max_abs_diff_vs_training_script) }}).</li>{% endif %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if metrics.available %}
+<script>window.EVAL = { metrics: {{ metrics|tojson }}, history: {{ (history if history.available else none)|tojson }} };</script>
+<script src="{{ url_for('static', filename='js/evaluation.js') }}"></script>{% endif %}{% endblock %}

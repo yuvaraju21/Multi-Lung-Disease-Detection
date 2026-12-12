@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}{{ title }}{% endblock %}{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="empty mx-auto" style="max-width:520px">{{ icon('alert', 36) }}<strong>{{ code }} · {{ title }}</strong><span>{{ message }}</span>
+<a class="btn btn-primary mt-2" href="{{ url_for('pages.dashboard') }}">Back to Dashboard</a></div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Prediction History{% endblock %}{% block heading %}Prediction History{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Stored in SQLite</div><h1>Prediction History</h1>
+  <p>{{ overall_total }} saved prediction{{ '' if overall_total == 1 else 's' }}. Search, filter, open or delete entries.</p></div>
+  <div class="d-flex gap-2"><a class="btn btn-primary" href="{{ url_for('pages.detect') }}">{{ icon('scan', 18) }} New detection</a>
+    <button class="btn btn-outline-danger" id="clearAllBtn" type="button" {{ 'disabled' if not overall_total }}>{{ icon('trash', 18) }} Clear history</button></div></div>
+
+<form class="card-x mb-3" method="get" action="{{ url_for('pages.history') }}" id="filterForm">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4"><label class="form-label" for="fSearch">Search</label>
+      <div class="position-relative"><input id="fSearch" class="form-control" name="search" value="{{ filters.search }}" placeholder="File name, ID, patient or disease" maxlength="100"></div></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="fDisease">Disease</label>
+      <select id="fDisease" class="form-select" name="disease"><option value="">All</option>{% for c in CLASSES %}<option {{ 'selected' if filters.disease == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="fFrom">From date</label><input id="fFrom" type="date" class="form-control" name="from" value="{{ filters.from }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="fTo">To date</label><input id="fTo" type="date" class="form-control" name="to" value="{{ filters.to }}"></div>
+    <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">{{ icon('search', 16) }} Search</button>
+      <a class="btn btn-light" href="{{ url_for('pages.history') }}" title="Reset filters">{{ icon('refresh', 16) }}</a></div>
+  </div>
+</form>
+
+<div class="card-x">
+  <div class="card-head"><div><h2>Results</h2><p class="card-sub" id="resultCount">{{ total }} of {{ overall_total }} entries shown</p></div></div>
+  {% if items %}
+  <div class="table-wrap"><table class="tbl" id="historyTable"><thead><tr><th>ID</th><th>Image</th><th>File name</th><th>Prediction</th><th class="num">Confidence</th>
+    {% for c in CLASSES %}<th class="num">{{ c }}</th>{% endfor %}<th>Date</th><th>Time</th><th>Actions</th></tr></thead><tbody>
+  {% for r in items %}<tr data-id="{{ r.id }}">
+    <td>#{{ r.id }}</td>
+    <td><img class="thumb" loading="lazy" src="{{ url_for('api.record_image', rid=r.id, kind='thumb') }}" alt="" onerror="this.style.visibility='hidden'"></td>
+    <td>{{ r.filename }}</td>
+    <td><span class="dis-badge" style="--c:{{ CLASS_COLORS[r.predicted_class] }}">{{ r.predicted_class }}</span></td>
+    <td class="num">{{ '%.2f'|format(r.confidence) }}%</td>
+    {% for c in CLASSES %}<td class="num">{{ '%.2f'|format(r.probabilities[c]) }}%</td>{% endfor %}
+    <td>{{ r.date }}</td><td>{{ r.time }}</td>
+    <td class="text-nowrap"><a class="btn btn-light btn-sm" href="{{ url_for('pages.history_detail', rid=r.id) }}">{{ icon('eye', 15) }} View</a>
+      <a class="btn btn-light btn-sm" href="{{ url_for('pages.case_report', rid=r.id) }}" title="Complete Case Report">{{ icon('clipboard', 15) }} Report</a>
+      <button class="btn btn-outline-danger btn-sm js-delete" type="button" data-id="{{ r.id }}" aria-label="Delete prediction {{ r.id }}">{{ icon('trash', 15) }}</button></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% elif overall_total %}<div class="empty">{{ icon('search', 30) }}<strong>No predictions match your filters</strong><a class="btn btn-light btn-sm" href="{{ url_for('pages.history') }}">Reset filters</a></div>
+  {% else %}<div class="empty">{{ icon('clock', 30) }}<strong>No saved predictions yet</strong><span>Analyse an image and press “Save Prediction”.</span><a class="btn btn-primary btn-sm mt-1" href="{{ url_for('pages.detect') }}">Start Detection</a></div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/history.js') }}"></script>{% endblock %}

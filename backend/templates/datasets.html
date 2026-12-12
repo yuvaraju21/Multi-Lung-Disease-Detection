@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Datasets{% endblock %}{% block heading %}Datasets{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Training data</div><h1>Datasets</h1>
+  <p>The model was trained on CT slices from three public datasets. Counts are read from the project's own split manifest.</p></div></div>
+
+{% if splits.available %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card-x"><div class="stat-label">Datasets used</div><div class="stat-value">{{ cards|length }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-x"><div class="stat-label">CT images (slices)</div><div class="stat-value">{{ '{:,}'.format(splits.totals.images) }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-x"><div class="stat-label">Patients</div><div class="stat-value">{{ splits.totals.patients }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-x"><div class="stat-label">Modality</div><div class="stat-value small">{{ splits.modalities|join(', ') }}</div><div class="stat-note">no X-ray images</div></div></div>
+</div>
+{% else %}<div class="alert alert-warning">Split statistics are not available: {{ splits.reason }}</div>{% endif %}
+
+{% for d in cards %}
+<div class="card-x dataset-card mb-3">
+  <div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="eyebrow">{{ d.modality }}</div><h3>{{ d.name }}</h3></div>
+    <div class="d-flex flex-wrap gap-1 align-items-start">{% for c in d.classes %}<span class="dis-badge" style="--c:{{ CLASS_COLORS[c] }}">{{ c }}</span>{% endfor %}</div></div>
+  <p class="mt-2 mb-1">{{ d.description }}</p><p class="card-sub">{{ d.category_note }}</p>
+  <div class="meta-grid">
+    <div><span>Images used</span><b>{{ '{:,}'.format(d.stats.images) if d.stats else 'Not available' }}</b></div>
+    <div><span>Patients used</span><b>{{ d.stats.patients if d.stats else 'Not available' }}</b></div>
+    <div><span>Published size</span><b style="font-size:.84rem">{{ d.published_size }}</b></div>
+    <div><span>Label reference</span><b style="font-size:.84rem">{{ d.stats.reference_standard|join('; ') if d.stats else 'Not available' }}</b></div>
+  </div>
+  <dl class="kv"><dt>Original source</dt><dd>{{ d.original_source }}</dd><dt>Usage in this project</dt><dd>{{ d.usage }}</dd><dt>Link verification</dt><dd class="text-secondary">{{ d.verified_how }}</dd></dl>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    {% for l in d.links %}<a class="btn btn-primary btn-sm" href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ icon('external', 15) }} {{ l.label }}</a>{% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+{% if splits.available %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><div><h2>Class distribution</h2><p class="card-sub">Images per class and split</p></div></div>
+    <div class="chart-box tall"><canvas id="classChart"></canvas><div class="chart-fallback"></div></div></div></div>
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><div><h2>Train / validation / test split</h2><p class="card-sub">Split by patient — {{ 'LEAKAGE FOUND' if splits.patient_leakage else 'no patient appears in two splits' }}</p></div></div>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Class</th><th class="num">Train</th><th class="num">Validation</th><th class="num">Test</th><th class="num">Total</th></tr></thead><tbody>
+    {% for c in CLASSES %}<tr><td><span class="dis-badge" style="--c:{{ CLASS_COLORS[c] }}">{{ c }}</span></td>
+      {% for s in splits.splits %}<td class="num">{{ splits.images[s][c] }}<div class="stat-note">{{ splits.patients[s][c] }} pt</div></td>{% endfor %}
+      <td class="num"><b>{{ splits.class_totals[c].images }}</b><div class="stat-note">{{ splits.class_totals[c].patients }} pt</div></td></tr>{% endfor %}
+    <tr class="avg"><td>Total</td>{% for s in splits.splits %}<td class="num">{{ splits.split_totals[s].images }}<div class="stat-note">{{ splits.split_totals[s].patients }} pt</div></td>{% endfor %}<td class="num">{{ splits.totals.images }}<div class="stat-note">{{ splits.totals.patients }} pt</div></td></tr>
+    </tbody></table></div>
+    <p class="small text-secondary mt-2 mb-0">pt = patients. Images are sampled slices; every slice of one patient stays in one split.</p></div></div>
+</div>
+{% endif %}
+
+<div class="card-x mb-3"><div class="card-head"><div><h2>Dataset preprocessing</h2><p class="card-sub">From research/convert_dataset.py, prepare_five_class.py and train_five_class.py</p></div></div>
+  <div class="row g-3">{% for p in preprocessing %}<div class="col-md-6"><div class="feature"><div class="stat-ico teal">{{ icon('layers', 20) }}</div><div><h3>{{ p.step }}</h3><p>{{ p.detail }}</p></div></div></div>{% endfor %}</div></div>
+<div class="disclaimer">{{ icon('info', 20) }}<div>{{ not_used[0] }}</div></div>
+{% endblock %}
+{% block scripts %}{% if splits.available %}
+<script>window.SPL = {{ splits|tojson }};</script>
+<script>
+(function () {
+  const M = window.MLD, S = window.SPL, t = M.themeColors(), col = { train: "#2563eb", validation: "#0e9aa7", test: "#f59e0b" };
+  const sc = M.barScales(); sc.x.stacked = true; sc.y.stacked = true;
+  M.chart("classChart", { type: "bar", data: { labels: M.classes, datasets: S.splits.map((s) => ({ label: s[0].toUpperCase() + s.slice(1), data: M.classes.map((c) => S.images[s][c]), backgroundColor: col[s] })) },
+    options: { scales: sc, plugins: { legend: { position: "bottom", labels: { color: t.muted } } } } });
+})();
+</script>{% endif %}{% endblock %}

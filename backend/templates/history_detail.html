@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Prediction #{{ rec.id }}{% endblock %}{% block heading %}Prediction #{{ rec.id }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Detailed result</div><h1>Prediction #{{ rec.id }}</h1>
+  <p>{{ rec.filename }} · {{ rec.date }} at {{ rec.time }}{% if not rec.saved %} · <span class="chip warn">not saved yet</span>{% endif %}</p></div>
+  <div class="d-flex flex-wrap gap-2"><a class="btn btn-light" href="{{ url_for('pages.history') }}">{{ icon('chevron-left', 16) }} Back to history</a>
+    <a class="btn btn-primary" href="{{ url_for('pages.case_report', rid=rec.id) }}">{{ icon('clipboard', 16) }} Case Report</a>
+    <button class="btn btn-outline-danger" id="delBtn" data-id="{{ rec.id }}" type="button">{{ icon('trash', 16) }} Delete</button></div></div>
+<div class="disclaimer mb-3">{{ icon('alert', 20) }}<div><strong>Experimental research output — not a medical diagnosis.</strong></div></div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card-x"><div class="card-head"><h2>Image</h2></div>
+    <div class="preview"><img src="{{ rec.urls.original }}" alt="Uploaded image" onerror="this.replaceWith(document.createTextNode('Image file not available.'))"></div>
+    <dl class="kv mt-3"><dt>File</dt><dd>{{ rec.filename }}</dd><dt>Size</dt><dd>{{ rec.width }} × {{ rec.height }} px</dd>
+      <dt>Patient / case ID</dt><dd>{{ rec.patient_id or '—' }}</dd><dt>Model</dt><dd>{{ rec.model_name }} ({{ rec.model_file }})</dd></dl></div></div>
+  <div class="col-lg-7"><div class="card-x"><div class="card-head"><h2>Probabilities</h2></div>
+    <div class="result-top mb-3" style="--c:{{ CLASS_COLORS[rec.predicted_class] }}"><div class="conf-ring" style="--p:{{ rec.confidence }}"><b>{{ '%.1f'|format(rec.confidence) }}%</b></div>
+      <div><div class="stat-label">Predicted disease</div><div class="result-name">{{ rec.predicted_class }}</div></div></div>
+    {% for name, v in ranked %}<div class="prob-row" style="--c:{{ CLASS_COLORS[name] }}"><span><span class="legend-dot"></span>{{ name }}</span><div class="prob-bar"><span style="width:{{ v }}%"></span></div><span class="v">{{ '%.2f'|format(v) }}%</span></div>{% endfor %}
+    <div class="chart-box short mt-3"><canvas id="probChart"></canvas><div class="chart-fallback"></div></div></div></div>
+  <div class="col-12"><div class="card-x"><div class="card-head"><div><h2>Grad-CAM explanation</h2><p class="card-sub">Where the model looked for each class (overlay). Highlights show model attention — not confirmed lesions.</p></div></div>
+    <div class="cam-grid">{% for c in CLASSES %}<figure class="{{ 'pred' if c == rec.predicted_class }}" style="--c:{{ CLASS_COLORS[c] }}">
+      <img loading="lazy" src="{{ rec.urls.gradcam }}{{ rec.slugs[c] }}?kind=overlay&opacity=0.45" alt="Grad-CAM for {{ c }}" onerror="this.style.visibility='hidden'">
+      <figcaption>{{ c }}{{ ' (predicted)' if c == rec.predicted_class }}</figcaption></figure>{% endfor %}</div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.REC = { probs: {{ rec.probabilities|tojson }} };</script>
+<script>
+(function () {
+  const M = window.MLD, t = M.themeColors();
+  M.chart("probChart", { type: "bar", data: { labels: M.classes, datasets: [{ data: M.classes.map((c) => window.REC.probs[c]), backgroundColor: M.classes.map(M.color), borderRadius: 8 }] },
+    options: { indexAxis: "y", scales: { x: { beginAtZero: true, max: 100, grid: { color: t.grid }, ticks: { color: t.muted } }, y: { grid: { display: false }, ticks: { color: t.muted } } }, plugins: { legend: { display: false } } } });
+  document.getElementById("delBtn").addEventListener("click", async (e) => {
+    const id = Number(e.currentTarget.dataset.id);
+    if (!(await M.confirm("Delete prediction #" + id + "?", "The record and its stored images will be permanently removed.", "Delete"))) return;
+    try { await M.api("/history/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      location.href = "{{ url_for('pages.history') }}"; } catch (err) { M.toast(err.message, "error"); }
+  });
+})();
+</script>{% endblock %}

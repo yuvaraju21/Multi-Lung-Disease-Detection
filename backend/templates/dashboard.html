@@ -1,0 +1,83 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Dashboard{% endblock %}{% block heading %}Dashboard{% endblock %}
+{% block content %}
+{% set ok = metrics.available %}
+<section class="hero mb-4">
+  <svg class="hero-art" width="300" height="260" viewBox="0 0 48 48" fill="#fff"><path d="M24 4v18M21 20c-6 0-14 6-15 18-.4 5 3 7.5 7 6.5 3.500-.9 6-3.500 8-8zM27 20c6 0 14 6 15 18 .4 5-3 7.500-7 6.500-3.500-.9-6-3.500-8-8z"/></svg>
+  <span class="chip mb-2">{{ icon('activity', 14) }} EfficientNet-B0 · 5-class CT classification</span>
+  <h1>Multi-Lung Disease Detection System</h1>
+  <p>Classifies a lung CT slice as COVID-19, Pneumonia, Tuberculosis, Lung Cancer or Normal, and shows the model's probability for every class.</p>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-light" href="{{ url_for('pages.detect') }}">{{ icon('scan', 18) }} Start Detection</a>
+    <a class="btn btn-ghost-light" href="{{ url_for('pages.evaluation') }}">{{ icon('chart', 18) }} View Evaluation</a>
+    <a class="btn btn-ghost-light" href="{{ url_for('pages.history') }}">{{ icon('clock', 18) }} View History</a>
+    <a class="btn btn-ghost-light" href="{{ url_for('pages.datasets') }}">{{ icon('database', 18) }} View Datasets</a>
+  </div>
+</section>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="card-x stat"><div class="stat-ico {{ 'good' if model_loaded else 'warn' }}">{{ icon('cpu', 22) }}</div>
+    <div><div class="stat-label">Model status</div><div class="stat-value small">{% if is_stub %}Test stub{% elif model_loaded %}Loaded{% else %}Not loaded{% endif %}</div>
+    <div class="stat-note">EfficientNet-B0{% if engine_info %} · {{ engine_info.device }}{% endif %}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card-x stat"><div class="stat-ico teal">{{ icon('clock', 22) }}</div>
+    <div><div class="stat-label">Total predictions</div><div class="stat-value" id="statTotal">{{ stats.total }}</div><div class="stat-note">saved in history</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card-x stat"><div class="stat-ico">{{ icon('layers', 22) }}</div>
+    <div><div class="stat-label">Disease classes</div><div class="stat-value">{{ CLASSES|length }}</div><div class="stat-note">4 diseases + Normal</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card-x stat"><div class="stat-ico good">{{ icon('target', 22) }}</div>
+    <div><div class="stat-label">Model test accuracy</div>
+    {% if ok %}<div class="stat-value">{{ '%.2f'|format(metrics.overall.accuracy * 100) }}%</div><div class="stat-note">{{ metrics.overall.support }} held-out test images</div>
+    {% else %}<div class="stat-value small na">Not available</div><div class="stat-note">test_predictions.csv missing</div>{% endif %}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card-x">
+    <div class="card-head"><div><h2>Latest prediction</h2><p class="card-sub">Most recent saved result</p></div></div>
+    {% if latest %}
+    <div class="d-flex gap-3 align-items-center">
+      <img class="thumb" style="width:84px;height:84px" src="{{ url_for('api.record_image', rid=latest.id, kind='thumb') }}" alt="Latest scan thumbnail">
+      <div><span class="dis-badge" style="--c:{{ CLASS_COLORS[latest.predicted_class] }}">{{ latest.predicted_class }}</span>
+        <div class="stat-value mt-1">{{ '%.1f'|format(latest.confidence) }}%</div>
+        <div class="stat-note">{{ latest.date }} · {{ latest.time }} · {{ latest.filename }}</div></div>
+    </div>
+    <a class="btn btn-light btn-sm mt-3" href="{{ url_for('pages.history_detail', rid=latest.id) }}">View details</a>
+    {% else %}<div class="empty">{{ icon('scan', 30) }}<strong>No predictions yet</strong><span>Analyse an image on the Disease Detection page and save it.</span>
+      <a class="btn btn-primary btn-sm mt-1" href="{{ url_for('pages.detect') }}">Start Detection</a></div>{% endif %}
+  </div></div>
+  <div class="col-lg-7"><div class="card-x">
+    <div class="card-head"><div><h2>Disease distribution of predictions</h2><p class="card-sub">Saved predictions by predicted class</p></div></div>
+    {% if stats.total %}<div class="chart-box"><canvas id="distChart"></canvas><div class="chart-fallback"></div></div>
+    {% else %}<div class="empty">{{ icon('pie', 30) }}<strong>Nothing to chart yet</strong><span>The chart appears after your first saved prediction.</span></div>{% endif %}
+  </div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card-x">
+    <div class="card-head"><div><h2>Model performance overview</h2><p class="card-sub">Per-class F1-score on the held-out test set</p></div>
+      <a class="btn btn-light btn-sm" href="{{ url_for('pages.evaluation') }}">Details</a></div>
+    {% if ok %}<div class="chart-box"><canvas id="perfChart"></canvas><div class="chart-fallback"></div></div>
+    {% else %}<div class="empty"><strong>Not available</strong><span>{{ metrics.reason }}</span></div>{% endif %}
+  </div></div>
+  <div class="col-lg-5"><div class="card-x">
+    <div class="card-head"><div><h2>Five-class dataset distribution</h2><p class="card-sub">CT images per class (train / validation / test)</p></div></div>
+    {% if splits.available %}<div class="chart-box"><canvas id="dataChart"></canvas><div class="chart-fallback"></div></div>
+    {% else %}<div class="empty"><strong>Not available</strong><span>{{ splits.reason }}</span></div>{% endif %}
+  </div></div>
+</div>
+
+<div class="card-x">
+  <div class="card-head"><div><h2>Recent prediction history</h2><p class="card-sub">Latest saved predictions</p></div>
+    <a class="btn btn-light btn-sm" href="{{ url_for('pages.history') }}">View all</a></div>
+  {% if recent %}
+  <div class="table-wrap"><table class="tbl"><thead><tr><th>ID</th><th>Image</th><th>Prediction</th><th class="num">Confidence</th><th>Date</th><th>Time</th><th></th></tr></thead><tbody>
+  {% for r in recent %}<tr><td>#{{ r.id }}</td><td>{{ r.filename }}</td>
+    <td><span class="dis-badge" style="--c:{{ CLASS_COLORS[r.predicted_class] }}">{{ r.predicted_class }}</span></td>
+    <td class="num">{{ '%.1f'|format(r.confidence) }}%</td><td>{{ r.date }}</td><td>{{ r.time }}</td>
+    <td><a class="btn btn-light btn-sm" href="{{ url_for('pages.history_detail', rid=r.id) }}">View</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty"><strong>No saved predictions yet</strong></div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.DASH = { byClass: {{ stats.by_class|tojson }}, metrics: {{ (metrics if metrics.available else none)|tojson }}, splits: {{ (splits if splits.available else none)|tojson }}, total: {{ stats.total }} };</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

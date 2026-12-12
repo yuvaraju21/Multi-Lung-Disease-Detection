@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc">
+  <title id="title">CT classification workflow</title>
+  <desc id="desc">A CT slice flows through preprocessing and an EfficientNet model to a five-class prediction and Grad-CAM explanation.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#102b4b"/><stop offset="1" stop-color="#17647e"/></linearGradient>
+    <linearGradient id="blue" x1="0" x2="1"><stop stop-color="#4f8dff"/><stop offset="1" stop-color="#47c8d0"/></linearGradient>
+    <linearGradient id="heat" x1="0" x2="1"><stop stop-color="#31c6b7"/><stop offset=".58" stop-color="#6574ed"/><stop offset="1" stop-color="#f4ae59"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#07182a" flood-opacity=".14"/></filter>
+  </defs>
+  <rect x="12" y="12" width="1176" height="416" rx="34" fill="#f3f8fd"/>
+  <path d="M253 219h74m216 0h74m216 0h74" fill="none" stroke="#90a6c0" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 13"/>
+  <path d="m318 207 14 12-14 12m216-24 14 12-14 12m216-24 14 12-14 12" fill="none" stroke="#647d9a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g filter="url(#shadow)">
+    <rect x="34" y="88" width="214" height="264" rx="24" fill="#102b4b"/>
+    <rect x="58" y="116" width="166" height="154" rx="18" fill="#07111b"/>
+    <circle cx="141" cy="193" r="61" fill="#dbe4e9"/>
+    <circle cx="141" cy="193" r="48" fill="#727e85"/>
+    <path d="M112 157c-15 12-25 34-23 56 1 11 8 19 18 19 9 0 17-11 20-25l6-27c-4-16-11-25-21-23zm58 0c15 12 25 34 23 56-1 11-8 19-18 19-9 0-17-11-20-25l-6-27c4-16 11-25 21-23z" fill="#101a22" stroke="#edf4f7" stroke-width="3"/>
+    <path d="M141 143v49m0 0-19 23m19-23 19 23" fill="none" stroke="#d8e5e9" stroke-width="4" stroke-linecap="round"/>
+    <text x="141" y="304" text-anchor="middle" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700">CT slice</text>
+    <text x="141" y="329" text-anchor="middle" fill="#b5c8dc" font-family="Segoe UI,Arial,sans-serif" font-size="13">validated image input</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="350" y="88" width="214" height="264" rx="24" fill="#fff" stroke="#dce8f4" stroke-width="2"/>
+    <circle cx="457" cy="170" r="46" fill="#eaf2ff"/>
+    <path d="M434 170h46M457 147v46M440 153l34 34m0-34-34 34" stroke="#3373e6" stroke-width="5" stroke-linecap="round"/>
+    <text x="457" y="252" text-anchor="middle" fill="#173451" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700">Preprocess</text>
+    <text x="457" y="278" text-anchor="middle" fill="#60758d" font-family="Segoe UI,Arial,sans-serif" font-size="13">CLAHE · resize · normalize</text>
+    <rect x="393" y="302" width="128" height="8" rx="4" fill="#e7eef7"/><rect x="393" y="302" width="86" height="8" rx="4" fill="url(#blue)"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="666" y="88" width="214" height="264" rx="24" fill="url(#panel)"/>
+    <circle cx="773" cy="169" r="48" fill="#ffffff" fill-opacity=".12"/>
+    <g fill="#eaf5ff">
+      <circle cx="744" cy="150" r="7"/><circle cx="744" cy="169" r="7"/><circle cx="744" cy="188" r="7"/>
+      <circle cx="773" cy="141" r="7"/><circle cx="773" cy="160" r="7"/><circle cx="773" cy="179" r="7"/><circle cx="773" cy="198" r="7"/>
+      <circle cx="802" cy="150" r="7"/><circle cx="802" cy="169" r="7"/><circle cx="802" cy="188" r="7"/>
+    </g>
+    <g stroke="#90d5e4" stroke-opacity=".7" stroke-width="2">
+      <path d="m751 150 15-9m-15 9 15 10m-15 9 15-9m-15 9 15 10m-15 9 15-9m-15 9 15 10"/>
+      <path d="m780 141 15 9m-15 10 15-10m-15 10 15 9m-15 10 15-10m-15 10 15 10"/>
+    </g>
+    <text x="773" y="252" text-anchor="middle" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700">EfficientNet-B0</text>
+    <text x="773" y="278" text-anchor="middle" fill="#c7d9e8" font-family="Segoe UI,Arial,sans-serif" font-size="13">five-class classifier</text>
+    <text x="773" y="319" text-anchor="middle" fill="#90d5e4" font-family="Segoe UI,Arial,sans-serif" font-size="12">ImageNet-pretrained</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="982" y="88" width="184" height="264" rx="24" fill="#fff" stroke="#dce8f4" stroke-width="2"/>
+    <text x="1074" y="132" text-anchor="middle" fill="#173451" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">Model output</text>
+    <text x="1010" y="165" fill="#60758d" font-family="Segoe UI,Arial,sans-serif" font-size="12">COVID-19</text><rect x="1010" y="174" width="125" height="7" rx="4" fill="#e7eef7"/><rect x="1010" y="174" width="87" height="7" rx="4" fill="#f59e0b"/>
+    <text x="1010" y="205" fill="#60758d" font-family="Segoe UI,Arial,sans-serif" font-size="12">Normal</text><rect x="1010" y="214" width="125" height="7" rx="4" fill="#e7eef7"/><rect x="1010" y="214" width="45" height="7" rx="4" fill="#7c3aed"/>
+    <text x="1010" y="245" fill="#60758d" font-family="Segoe UI,Arial,sans-serif" font-size="12">Pneumonia</text><rect x="1010" y="254" width="125" height="7" rx="4" fill="#e7eef7"/><rect x="1010" y="254" width="66" height="7" rx="4" fill="#2563eb"/>
+    <rect x="1008" y="281" width="132" height="36" rx="12" fill="url(#heat)" opacity=".92"/>
+    <text x="1074" y="304" text-anchor="middle" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="12" font-weight="700">Grad-CAM attention</text>
+    <text x="1074" y="337" text-anchor="middle" fill="#60758d" font-family="Segoe UI,Arial,sans-serif" font-size="11">not a confirmed lesion</text>
+  </g>
+</svg>

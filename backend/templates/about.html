@@ -1,0 +1,193 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}About Project{% endblock %}{% block heading %}About Project{% endblock %}
+{% block content %}
+<section class="about-hero">
+  <div class="about-hero-copy">
+    <span class="about-kicker">{{ icon('activity', 15) }} Research prototype · CT only</span>
+    <h1>Turning lung CT slices into explainable model results</h1>
+    <p>Explore a five-class image-classification system built with EfficientNet-B0. Review its workflow, training data, held-out test results and limitations in one place.</p>
+    <div class="about-hero-tags"><span>5 output classes</span><span>Grad-CAM explanation</span><span>Patient-level evaluation</span></div>
+    <div class="d-flex flex-wrap gap-2 mt-4">
+      <a class="btn btn-primary" href="{{ url_for('pages.detect') }}">{{ icon('scan', 17) }} Try image analysis</a>
+      <a class="btn btn-ghost-light" href="{{ url_for('pages.evaluation') }}">View model evaluation</a>
+    </div>
+  </div>
+  <div class="about-hero-visual">
+    <img src="{{ url_for('static', filename='images/about_pipeline.svg') }}" alt="Illustration of the CT image, preprocessing, EfficientNet model and explainable prediction workflow">
+    <span>One slice · five probabilities · a visual explanation</span>
+  </div>
+</section>
+
+<nav class="about-jump card-x" aria-label="About project sections">
+  <strong>Explore this page</strong>
+  {% for id, label in [('overview','Overview'),('workflow','How it works'),('data','Datasets'),('method','Method'),('results','Evaluation'),('architecture','Architecture'),('technology','Technology'),('limitations','Limitations')] %}
+  <a href="#{{ id }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<section class="about-section" id="overview">
+  <div class="about-section-heading"><span>01</span><div><div class="eyebrow">Project overview</div><h2>What this project does</h2></div></div>
+  <div class="row g-3">
+    <div class="col-lg-8"><div class="card-x h-100">
+      <p class="about-lead">The application accepts one chest CT slice and estimates which of five labels best matches the image: COVID-19, Normal, Pneumonia, Tuberculosis or Lung Cancer.</p>
+      <p>It preprocesses the image, runs a trained EfficientNet-B0 classifier and displays the model’s probability for every class. A Grad-CAM overlay visualizes image regions that influenced the model output. A result can be saved to local history and opened as a detailed result or printable case report.</p>
+      <div class="about-class-list">{% for c in CLASSES %}<span class="dis-badge" style="--c:{{ CLASS_COLORS[c] }}">{{ c }}</span>{% endfor %}</div>
+    </div></div>
+    <div class="col-lg-4"><div class="about-purpose card-x h-100">
+      <div class="stat-ico teal">{{ icon('book', 21) }}</div><h3>Research and education</h3>
+      <p class="mb-0">This prototype demonstrates image classification and model explainability. It is not a medical device, has not been clinically validated, and must not be used to diagnose or guide treatment.</p>
+    </div></div>
+  </div>
+  <div class="row g-3 mt-1">
+    <div class="col-lg-6"><article class="about-topic-card card-x h-100"><h3>Problem being explored</h3>
+      <p class="mb-0">CT interpretation requires expertise, and disease patterns can overlap. This project explores whether a transfer-learned image classifier can separate selected labels on prepared CT slices and make its output easier to inspect. Differences between data sources mean performance may not reflect disease recognition alone.</p></article></div>
+    <div class="col-lg-6"><article class="about-topic-card card-x h-100"><h3>Project objectives</h3>
+      <ul class="mb-0"><li>Build a five-class CT-slice classifier using EfficientNet-B0.</li><li>Keep all slices from one patient in a single data split.</li><li>Report class probabilities and held-out metrics transparently.</li><li>Show Grad-CAM attention and preserve results for review.</li></ul></article></div>
+  </div>
+  <div class="about-stat-grid mt-3">
+    <div class="about-stat"><span class="about-stat-icon">{{ icon('layers', 19) }}</span><div><b>{{ CLASSES|length }}</b><span>prediction classes</span></div></div>
+    <div class="about-stat"><span class="about-stat-icon">{{ icon('database', 19) }}</span><div><b>{{ cards|length }}</b><span>public CT sources</span></div></div>
+    <div class="about-stat"><span class="about-stat-icon">{{ icon('image', 19) }}</span><div><b>{{ '{:,}'.format(splits.totals.images) if splits.available else '—' }}</b><span>CT slices across all splits</span></div></div>
+    <div class="about-stat"><span class="about-stat-icon">{{ icon('chart', 19) }}</span><div><b>{{ '{:,}'.format(metrics.overall.support) if metrics.available else '—' }}</b><span>held-out test slices</span></div></div>
+  </div>
+</section>
+
+<section class="about-section" id="workflow">
+  <div class="about-section-heading"><span>02</span><div><div class="eyebrow">From upload to review</div><h2>How an image moves through the system</h2></div></div>
+  <div class="about-workflow-layout">
+    <div class="about-workflow-steps">
+      {% for n, title, text, ic in [
+        ('01','Upload','Choose one PNG or JPEG CT slice. The application validates file type, size and image contents.','upload'),
+        ('02','Prepare','Apply CLAHE contrast enhancement, resize to 224 × 224 and normalize the image.','sliders'),
+        ('03','Classify','EfficientNet-B0 produces five softmax probabilities; the highest is displayed as the predicted class.','cpu'),
+        ('04','Explain & review','View a Grad-CAM attention overlay, then optionally save the result to local history.','eye')] %}
+      <article class="about-step"><span class="about-step-icon">{{ icon(ic, 19) }}</span><div><span class="about-step-number">{{ n }}</span><h3>{{ title }}</h3><p>{{ text }}</p></div></article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="about-section" id="data">
+  <div class="about-section-heading"><span>03</span><div><div class="eyebrow">Training data</div><h2>Three sources, five labels</h2></div></div>
+  <p class="about-section-intro">The model was trained on CT slices from public datasets. Dataset composition and acquisition differ by class; the model may learn source-specific patterns as well as disease-related features.</p>
+  <div class="row g-3">
+    {% for d in cards %}
+    <div class="col-lg-4"><article class="about-dataset card-x h-100">
+      <div class="about-dataset-top"><span class="about-dataset-icon">{{ icon('database', 20) }}</span><span class="about-dataset-modality">{{ d.modality }}</span></div>
+      <h3>{{ d.name }}</h3><p>{{ d.description }}</p>
+      <div class="about-dataset-classes">{% for c in d.classes %}<span class="dis-badge" style="--c:{{ CLASS_COLORS[c] }}">{{ c }}</span>{% endfor %}</div>
+      <div class="about-dataset-stats">
+        <div><b>{{ '{:,}'.format(d.stats.images) if d.stats else 'Not available' }}</b><span>images used</span></div>
+        <div><b>{{ d.stats.patients if d.stats else 'Not available' }}</b><span>patients used</span></div>
+      </div>
+      <p class="about-dataset-note">{{ d.usage }}</p>
+      {% if d.links %}<a class="about-text-link" href="{{ d.links[0].url }}" target="_blank" rel="noopener noreferrer">{{ icon('external', 14) }} Dataset source</a>{% endif %}
+    </article></div>
+    {% endfor %}
+  </div>
+  <div class="about-caveat mt-3">{{ icon('alert', 20) }}<p><strong>Important dataset caveat:</strong> COVID-19, Pneumonia and Normal come from COVID-CT-MD, Lung Cancer comes from TCIA, and Tuberculosis comes from a separate mycobacterial CT dataset. Only 10 TB patients were used. Results should not be interpreted as evidence of clinical generalization.</p></div>
+  <a class="btn btn-light mt-3" href="{{ url_for('pages.datasets') }}">See full dataset and split details {{ icon('arrow-right', 16) }}</a>
+</section>
+
+<section class="about-section" id="method">
+  <div class="about-section-heading"><span>04</span><div><div class="eyebrow">Method</div><h2>Preprocessing and model training</h2></div></div>
+  <div class="row g-3">
+    <div class="col-xl-7"><div class="card-x h-100">
+      <h3 class="about-card-title">Image preparation</h3>
+      <div class="about-method-list">
+        {% for p in preprocessing %}
+        <article class="about-method-item"><span>{{ loop.index }}</span><div><h4>{{ p.step.split('·')[-1].strip() }}</h4><p>{{ p.detail }}</p></div></article>
+        {% endfor %}
+      </div>
+    </div></div>
+    <div class="col-xl-5"><div class="card-x h-100">
+      <h3 class="about-card-title">Training recipe</h3>
+      <p class="card-sub mb-3">The saved checkpoint was selected using validation loss.</p>
+      <dl class="about-config">
+        {% for item in training %}<div><dt>{{ item.k }}</dt><dd>{{ item.v }}</dd></div>{% endfor %}
+      </dl>
+    </div></div>
+  </div>
+</section>
+
+<section class="about-section" id="results">
+  <div class="about-section-heading"><span>05</span><div><div class="eyebrow">Held-out evaluation</div><h2>What the test results say</h2></div></div>
+  {% if metrics.available %}
+  {% set o = metrics.overall %}
+  <div class="about-results-banner">
+    <div><span class="about-results-label">Overall accuracy</span><strong>{{ '%.1f'|format(o.accuracy * 100) }}<small>%</small></strong><span>on {{ '{:,}'.format(o.support) }} held-out slices from {{ o.test_patients }} patients</span></div>
+    <div class="about-results-secondary">
+      <div><span>Macro F1</span><b>{{ '%.3f'|format(o.macro.f1) }}</b></div>
+      <div><span>Macro ROC-AUC</span><b>{{ '%.3f'|format(o.roc_auc_macro) if o.roc_auc_macro is not none else 'Not available' }}</b></div>
+      <a href="{{ url_for('pages.evaluation') }}">Open full evaluation {{ icon('arrow-right', 15) }}</a>
+    </div>
+  </div>
+  <div class="card-x mt-3">
+    <div class="card-head"><div><h3 class="about-card-title">F1-score by class</h3><p class="card-sub">Per-class results can vary substantially; compare them alongside each class’s support.</p></div></div>
+    <div class="about-f1-list">
+      {% for c in metrics.classes %}{% set v = metrics.per_class[c] %}
+      <div class="about-f1-row"><span class="about-f1-name"><i style="--c:{{ CLASS_COLORS[c] }}"></i>{{ c }}</span><div class="about-f1-track"><span style="--value:{{ v.f1 * 100 }}%;--c:{{ CLASS_COLORS[c] }}"></span></div><b>{{ '%.3f'|format(v.f1) }}</b><small>{{ v.support }} test slices</small></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-warning">Held-out evaluation is unavailable: {{ metrics.reason }}</div>
+  {% endif %}
+  <div class="about-caveat mt-3">{{ icon('info', 20) }}<p>These are retrospective results on a small, internally held-out test set—not a clinical trial or external validation. Very high scores for some classes can reflect dataset-source differences and limited patient counts.</p></div>
+</section>
+
+<section class="about-section" id="architecture">
+  <div class="about-section-heading"><span>06</span><div><div class="eyebrow">The classifier</div><h2>EfficientNet-B0 architecture</h2></div></div>
+  <div class="about-architecture card-x">
+    <div class="about-architecture-copy"><h3>Compact convolutional network</h3><p>EfficientNet-B0 extracts image features through MBConv blocks, combines them into a compact representation, then uses a five-output classifier. The network starts from ImageNet-pretrained weights and is fine-tuned on CT slices.</p><p class="mb-0">The diagram shows the backbone stages and five-class head used in this project. The input CT slice is replicated across three channels to match the model input.</p></div>
+    <a class="about-architecture-image" href="{{ url_for('static', filename='images/efficientnet_b0_architecture.svg') }}" target="_blank" rel="noopener">
+      <img class="arch-img" src="{{ url_for('static', filename='images/efficientnet_b0_architecture.svg') }}" alt="EfficientNet-B0 architecture showing the stem, MBConv stages, global pooling and five-class output head">
+      <span>Open the full architecture diagram {{ icon('external', 14) }}</span>
+    </a>
+  </div>
+</section>
+
+<section class="about-section" id="technology">
+  <div class="about-section-heading"><span>07</span><div><div class="eyebrow">Implementation</div><h2>Technology and core methods</h2></div></div>
+  <div class="row g-3">
+    {% for title, detail, ic in [
+      ('Python + Flask','Python serves the responsive web application and prediction endpoints.','activity'),
+      ('PyTorch + timm','EfficientNet-B0 runs the five-class inference model.','cpu'),
+      ('SQLite + browser UI','Local storage supports prediction history; HTML, CSS and JavaScript power the interface.','database'),
+      ('Image preparation','CLAHE, resizing and ImageNet normalization align inference with training.','sliders'),
+      ('Transfer learning','ImageNet-pretrained features are fine-tuned with weighted cross-entropy.','layers'),
+      ('Explainability + evaluation','Grad-CAM visualizes attention; precision, recall, F1, specificity and ROC-AUC summarize held-out results.','eye')] %}
+    <div class="col-md-6 col-xl-4"><article class="about-tech-card card-x h-100"><span class="about-tech-icon">{{ icon(ic, 19) }}</span><h3>{{ title }}</h3><p>{{ detail }}</p></article></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="about-section" id="limitations">
+  <div class="about-section-heading"><span>08</span><div><div class="eyebrow">Responsible interpretation</div><h2>Limitations and appropriate use</h2></div></div>
+  <div class="row g-3">
+    <div class="col-lg-7"><div class="card-x h-100">
+      <h3 class="about-card-title">Known limitations</h3>
+      <ul class="about-limit-list">
+        <li>CT slices only; chest X-rays and other image types are outside the model’s intended input.</li>
+        <li>Small patient counts, especially Tuberculosis, and uneven class representation.</li>
+        <li>Several classes are sourced from different datasets, scanners and preprocessing pipelines.</li>
+        <li>Single 2-D slices do not represent a complete scan or a patient’s clinical context.</li>
+        <li>Grad-CAM visualizes model attention; it does not locate or confirm a lesion.</li>
+        <li>No external validation or clinical approval has been performed.</li>
+      </ul>
+    </div></div>
+    <div class="col-lg-5"><div class="about-safety-card h-100">
+      <span class="about-safety-icon">{{ icon('alert', 22) }}</span>
+      <h3>Not for medical decisions</h3>
+      <p>This application is an experimental educational tool. Its output can be wrong or biased. Do not use it to diagnose, triage, or choose treatment. A qualified clinician must interpret medical images.</p>
+      <a href="{{ url_for('pages.detect') }}">Explore the demo workflow {{ icon('arrow-right', 15) }}</a>
+    </div></div>
+  </div>
+  <div class="about-next card-x mt-3">
+    <h3 class="about-card-title">Possible next research steps</h3>
+    <div><span>01</span><p>Expand and balance patient cohorts, especially for Tuberculosis.</p></div>
+    <div><span>02</span><p>Validate on external hospitals and harmonized acquisition protocols.</p></div>
+    <div><span>03</span><p>Study whole-scan or 3-D methods, calibration and uncertainty handling.</p></div>
+  </div>
+</section>
+{% endblock %}

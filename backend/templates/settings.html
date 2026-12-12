@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Settings{% endblock %}{% block heading %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Configuration</div><h1>Settings</h1><p>Application, model and database information, theme and history management.</p></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><h2>Application information</h2></div>
+    <dl class="kv"><dt>Name</dt><dd>{{ APP_NAME }}</dd><dt>Version</dt><dd>{{ APP_VERSION }}</dd><dt>Purpose</dt><dd>Experimental five-class lung CT classification for education and research.</dd><dt>Status</dt><dd>Not a medical device · not for diagnosis</dd></dl></div></div>
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><h2>Model information</h2><span class="chip {{ 'good' if model_loaded and not is_stub else 'bad' }}">{{ 'Loaded' if model_loaded else 'Not loaded' }}</span></div>
+    <dl class="kv"><dt>Architecture</dt><dd>EfficientNet-B0 (timm)</dd><dt>Checkpoint</dt><dd>{{ model_path }}</dd>
+    <dt>Classes</dt><dd>{{ CLASSES|join(', ') }}</dd><dt>Input</dt><dd>224 × 224 RGB, CLAHE-enhanced CT slice</dd>
+    <dt>Device</dt><dd>{{ engine_info.device if engine_info else 'n/a' }}</dd>
+    {% if model_error %}<dt>Error</dt><dd class="text-danger" style="white-space:pre-line">{{ model_error }}</dd>{% endif %}</dl></div></div>
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><h2>Supported file types</h2></div>
+    <dl class="kv"><dt>Formats</dt><dd>{{ allowed_ext|join(', ') }}</dd><dt>Maximum size</dt><dd>{{ max_upload_mb }} MB</dd><dt>Modality</dt><dd>CT slices. Chest X-rays were not part of the training data.</dd></dl></div></div>
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><h2>Database information</h2></div>
+    <dl class="kv"><dt>Engine</dt><dd>SQLite</dd><dt>File</dt><dd>{{ db_path }}</dd><dt>Size</dt><dd>{{ db_size if db_size is not none else 'n/a' }} KB</dd><dt>Saved predictions</dt><dd id="dbCount">{{ stats.total }}</dd></dl></div></div>
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><h2>Theme</h2></div>
+    <div class="row g-2" role="radiogroup" aria-label="Theme">
+      {% for v, l, ic in [('light','Light','sun'),('dark','Dark','moon'),('system','Match system','cpu')] %}
+      <div class="col-4"><label class="theme-opt">{{ icon(ic, 18) }}<span>{{ l }}</span><input class="ms-auto" type="radio" name="theme" value="{{ v }}"></label></div>{% endfor %}</div>
+    <p class="card-sub mt-2 mb-0">Saved in this browser.</p></div></div>
+  <div class="col-lg-6"><div class="card-x"><div class="card-head"><h2>Clear prediction history</h2></div>
+    <p class="card-sub">Deletes all {{ stats.total }} saved prediction(s) and their stored images. Model and datasets are not affected.</p>
+    <button class="btn btn-outline-danger" id="clearBtn" type="button" {{ 'disabled' if not stats.total }}>{{ icon('trash', 18) }} Clear prediction history</button></div></div>
+  <div class="col-12"><div class="card-x"><div class="card-head"><h2>About application</h2></div>
+    <p class="mb-2">Built with Flask, PyTorch/timm, SQLite, Bootstrap 5 and Chart.js. See the <a href="{{ url_for('pages.about') }}">About Project</a> page for the method, datasets and limitations.</p>
+    <p class="mb-0 text-secondary small">Predictions are experimental and are not a medical diagnosis.</p></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+  const M = window.MLD, cur = M.getTheme();
+  document.querySelectorAll("input[name=theme]").forEach((r) => { r.checked = r.value === cur; r.addEventListener("change", () => { M.applyTheme(r.value); M.toast("Theme: " + r.value, "success"); }); });
+  document.addEventListener("mld:theme", () => {});
+  const btn = document.getElementById("clearBtn");
+  if (btn) btn.addEventListener("click", async () => {
+    if (!(await M.confirm("Clear the entire history?", "Every saved prediction and its images will be permanently deleted. This cannot be undone.", "Clear history"))) return;
+    try { const r = await M.api("/history/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true, confirm: "yes" }) });
+      M.toast(r.deleted + " prediction(s) deleted.", "success"); document.getElementById("dbCount").textContent = "0"; btn.disabled = true; } catch (e) { M.toast(e.message, "error"); }
+  });
+})();
+</script>{% endblock %}

@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+
+reports/*.pdf
+backend/data/records/
+
+backend/data/predictions.db
+
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+
+# Local prediction data
+backend/data/predictions.db
+backend/data/records/

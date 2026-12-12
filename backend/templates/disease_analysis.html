@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Individual Disease Analysis{% endblock %}{% block heading %}Individual Disease Analysis{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">One-vs-rest metrics</div><h1>Individual Disease Analysis</h1>
+  <p>For each class, “positive” means that class and “negative” means all four others.</p></div>
+  <div style="min-width:240px"><label class="form-label" for="diseaseSelect">Select disease</label>
+    <select class="form-select" id="diseaseSelect">{% for c in CLASSES %}<option value="{{ c }}" {{ 'selected' if c == selected }}>{{ c }}</option>{% endfor %}</select></div></div>
+{% if not metrics.available %}
+<div class="alert alert-danger"><strong>Not available.</strong> {{ metrics.reason }}</div>
+{% else %}
+<div class="card-x mb-3"><div class="card-head"><div><h2>All five classes at a glance</h2><p class="card-sub">Click a row to open that disease</p></div></div>
+  <div class="table-wrap"><table class="tbl"><thead><tr><th>Class</th><th class="num">Support</th><th class="num">TP</th><th class="num">FP</th><th class="num">FN</th><th class="num">TN</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Specificity</th></tr></thead><tbody>
+  {% for c in metrics.classes %}{% set v = metrics.per_class[c] %}
+  <tr class="row-link" data-class="{{ c }}" style="cursor:pointer"><td><span class="dis-badge" style="--c:{{ CLASS_COLORS[c] }}">{{ c }}</span></td><td class="num">{{ v.support }}</td><td class="num">{{ v.tp }}</td><td class="num">{{ v.fp }}</td><td class="num">{{ v.fn }}</td><td class="num">{{ v.tn }}</td><td class="num">{{ '%.3f'|format(v.precision) }}</td><td class="num">{{ '%.3f'|format(v.recall) }}</td><td class="num">{{ '%.3f'|format(v.f1) }}</td><td class="num">{{ '%.3f'|format(v.specificity) }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+
+{% for c in metrics.classes %}{% set v = metrics.per_class[c] %}
+<section class="disease-section" data-class="{{ c }}" {{ 'hidden' if c != selected }} style="--c:{{ CLASS_COLORS[c] }}">
+  <div class="card-x mb-3">
+    <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center mb-3">
+      <div><div class="eyebrow">Disease</div><h2 class="m-0" style="font-size:1.6rem;color:var(--c)">{{ c }}</h2>
+        <div class="card-sub">Source dataset: {{ class_dataset[c].dataset if c in class_dataset else 'Source not configured' }}</div></div>
+      <div class="d-flex flex-wrap gap-2"><span class="chip soft">{{ v.support }} test images</span>
+        {% if v.test_patients is not none %}<span class="chip soft">{{ v.test_patients }} test patients</span>{% endif %}
+        {% if v.test_patients is not none and v.test_patients <= 3 %}<span class="chip warn">very few patients — interpret with care</span>{% endif %}</div>
+    </div>
+    <div class="row g-3 mb-3">
+      {% for label, val, hint in [('True positives', v.tp, 'class correctly found'), ('False positives', v.fp, 'other classes labelled ' ~ c), ('False negatives', v.fn, c ~ ' images missed'), ('True negatives', v.tn, 'others correctly rejected')] %}
+      <div class="col-6 col-lg-3"><div class="card-x"><div class="stat-label">{{ label }}</div><div class="stat-value">{{ val }}</div><div class="stat-note">{{ hint }}</div></div></div>{% endfor %}
+    </div>
+    <div class="row g-3 mb-3">
+      {% for label, val in [('Precision', v.precision), ('Recall', v.recall), ('F1-score', v.f1), ('Specificity', v.specificity), ('Sensitivity', v.sensitivity)] %}
+      <div class="col-6 col-md-4 col-xl"><div class="meta-grid m-0"><div><span>{{ label }}</span><b>{{ '%.4f'|format(val) }}</b></div></div></div>{% endfor %}
+      <div class="col-6 col-md-4 col-xl"><div class="meta-grid m-0"><div><span>Support</span><b>{{ v.support }}</b></div></div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-4"><div class="stat-label mb-1">Prediction outcomes (TP / FP / FN / TN)</div><div class="chart-box short"><canvas id="outcome-{{ loop.index0 }}"></canvas><div class="chart-fallback"></div></div></div>
+      <div class="col-lg-4"><div class="stat-label mb-1">Performance metrics</div><div class="chart-box short"><canvas id="metric-{{ loop.index0 }}"></canvas><div class="chart-fallback"></div></div></div>
+      <div class="col-lg-4"><div class="stat-label mb-1">How the {{ v.support }} {{ c }} images were classified</div><div class="chart-box short"><canvas id="split-{{ loop.index0 }}"></canvas><div class="chart-fallback"></div></div></div>
+    </div>
+    {% set conf = v.confused_into_this_class %}
+    <p class="small text-secondary mt-3 mb-0">Calculation: precision = TP / (TP + FP) = {{ v.tp }} / {{ v.tp + v.fp }}; recall = sensitivity = TP / (TP + FN) = {{ v.tp }} / {{ v.tp + v.fn }};
+      specificity = TN / (TN + FP) = {{ v.tn }} / {{ v.tn + v.fp }}.
+      {% if v.fp %}False positives came from: {% for k, n in conf.items() if n %}{{ k }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}.{% endif %}</p>
+  </div>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if metrics.available %}
+<script>window.DIS = { metrics: {{ metrics|tojson }}, selected: {{ selected|tojson }} };</script>
+<script src="{{ url_for('static', filename='js/disease.js') }}"></script>{% endif %}{% endblock %}
