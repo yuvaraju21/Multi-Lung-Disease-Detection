@@ -1,3 +1,4 @@
+
 {% from "_icons.html" import icon, logo %}
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-bs-theme="light">
@@ -5,90 +6,183 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ APP_NAME }}{% endblock %} · {{ APP_NAME }}</title>
+
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%232563eb'/%3E%3Cpath d='M24 11v14M21 21c-3.5 0-8 3.5-8.5 11-.2 3 1.6 4.5 4 4 2-.5 3.5-2 4.5-4.5zM27 21c3.5 0 8 3.5 8.5 11 .2 3-1.6 4.5-4 4-2-.5-3.5-2-4.5-4.5z' fill='white' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+
 <script>
-  /* apply the saved theme before first paint (no flash) */
+  /* Apply saved theme before first paint */
   (function () {
     var t = "light";
-    try { t = localStorage.getItem("mld-theme") || "light"; } catch (e) {}
-    var dark = t === "dark" || (t === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    try {
+      t = localStorage.getItem("mld-theme") || "light";
+    } catch (e) {}
+
+    var dark = t === "dark" ||
+      (t === "system" && window.matchMedia &&
+       matchMedia("(prefers-color-scheme: dark)").matches);
+
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
   })();
 </script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       onerror="this.onerror=null;this.href='{{ url_for('static', filename='vendor/bootstrap.min.css') }}'">
+
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 {% block head %}{% endblock %}
 </head>
+
 <body class="page-{{ page }}">
+
 <a class="skip-link" href="#main">Skip to content</a>
 
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+
   <a class="brand" href="{{ url_for('pages.dashboard') }}">
     {{ logo(40) }}
-    <span class="brand-text"><strong>Multi-Lung</strong><small>Disease Detection</small></span>
+    <span class="brand-text">
+      <strong>Multi-Lung</strong>
+      <small>Disease Detection</small>
+    </span>
   </a>
+
   <nav class="nav-list">
     {% for key, label, ico, endpoint in NAV %}
-    <a class="nav-item{{ ' active' if page == key else '' }}" href="{{ url_for(endpoint) }}"
-       {% if page == key %}aria-current="page"{% endif %} data-nav="{{ key }}">
-      {{ icon(ico, 19) }}<span>{{ label }}</span>
+    <a class="nav-item{{ ' active' if page == key else '' }}"
+       href="{{ url_for(endpoint) }}"
+       {% if page == key %}aria-current="page"{% endif %}
+       data-nav="{{ key }}">
+      {{ icon(ico, 19) }}
+      <span>{{ label }}</span>
     </a>
     {% endfor %}
   </nav>
+
   <div class="sidebar-foot">
-    <div class="model-pill {{ 'ok' if model_loaded and not is_stub else 'bad' }}" id="modelPill">
+    <div class="model-pill {{ 'ok' if model_loaded and not is_stub else 'bad' }}"
+         id="modelPill">
       <span class="dot"></span>
-      <span>{% if is_stub %}TEST STUB ENGINE{% elif model_loaded %}EfficientNet-B0 loaded{% else %}Model not loaded{% endif %}</span>
+      <span>
+        {% if is_stub %}
+          TEST STUB ENGINE
+        {% elif model_loaded %}
+          EfficientNet-B0 loaded
+        {% else %}
+          Model loads on first prediction
+        {% endif %}
+      </span>
     </div>
-    <p class="foot-note">Research prototype.<br>Not a medical diagnosis.</p>
+
+    <p class="foot-note">
+      Research prototype.<br>
+      Not a medical diagnosis.
+    </p>
   </div>
+
 </aside>
+
 <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
 <div class="content-wrap">
+
   <header class="topbar">
-    <button class="icon-btn d-lg-none" id="sidebarToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{{ icon('menu', 22) }}</button>
-    <div class="topbar-title">{% block heading %}{{ APP_NAME }}{% endblock %}</div>
+
+    <button class="icon-btn d-lg-none"
+            id="sidebarToggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-controls="sidebar"
+            aria-expanded="false">
+      {{ icon('menu', 22) }}
+    </button>
+
+    <div class="topbar-title">
+      {% block heading %}{{ APP_NAME }}{% endblock %}
+    </div>
+
     <div class="topbar-actions">
-      <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle light / dark theme" title="Toggle theme">
-        <span class="theme-sun">{{ icon('sun', 20) }}</span><span class="theme-moon">{{ icon('moon', 20) }}</span>
+      <button class="icon-btn"
+              id="themeToggle"
+              type="button"
+              aria-label="Toggle light / dark theme"
+              title="Toggle theme">
+        <span class="theme-sun">{{ icon('sun', 20) }}</span>
+        <span class="theme-moon">{{ icon('moon', 20) }}</span>
       </button>
     </div>
+
   </header>
 
   <main id="main" class="main">
-    {% if is_stub %}<div class="alert alert-danger"><strong>TEST STUB ENGINE ACTIVE.</strong> Predictions are NOT from the trained model.</div>
-    {% elif not model_loaded %}
-    <div class="alert alert-danger d-flex gap-2 align-items-start" role="alert">
-      {{ icon('alert', 20) }}<div><strong>The AI model could not be loaded — analysis is disabled.</strong>
-      <div class="small mt-1" style="white-space:pre-line">{{ model_error or 'Unknown error.' }}</div></div>
+
+    {% if is_stub %}
+    <div class="alert alert-danger">
+      <strong>TEST STUB ENGINE ACTIVE.</strong>
+      Predictions are NOT from the trained model.
     </div>
     {% endif %}
+
     {% block content %}{% endblock %}
-    <footer class="page-foot">Experimental research tool for education and research. It is not a medical device and does not provide a medical diagnosis.</footer>
+
+    <footer class="page-foot">
+      Experimental research tool for education and research.
+      It is not a medical device and does not provide a medical diagnosis.
+    </footer>
+
   </main>
+
 </div>
 
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
 <dialog id="confirmDialog" class="dlg">
   <form method="dialog" class="dlg-body">
+
     <h3 id="confirmTitle">Are you sure?</h3>
     <p id="confirmText"></p>
+
     <div class="dlg-actions">
-      <button type="submit" value="cancel" class="btn btn-light" id="confirmCancel">Cancel</button>
-      <button type="submit" value="ok" class="btn btn-danger" id="confirmOk">Delete</button>
+      <button type="submit"
+              value="cancel"
+              class="btn btn-light"
+              id="confirmCancel">
+        Cancel
+      </button>
+
+      <button type="submit"
+              value="ok"
+              class="btn btn-danger"
+              id="confirmOk">
+        Delete
+      </button>
     </div>
+
   </form>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script>window.Chart || document.write('<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"><\/script>');</script>
-<script>window.MLD = { classes: {{ CLASSES|tojson }}, colors: {{ CLASS_COLORS|tojson }}, maxUploadMb: {{ max_upload_mb }},
-  allowedExt: {{ allowed_ext|tojson }}, modelLoaded: {{ 'true' if model_loaded else 'false' }} };</script>
+
+<script>
+  window.Chart || document.write(
+    '<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"><\/script>'
+  );
+</script>
+
+<script>
+window.MLD = {
+  classes: {{ CLASSES|tojson }},
+  colors: {{ CLASS_COLORS|tojson }},
+  maxUploadMb: {{ max_upload_mb }},
+  allowedExt: {{ allowed_ext|tojson }},
+  modelLoaded: {{ 'true' if model_loaded else 'false' }}
+};
+</script>
+
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
 {% block scripts %}{% endblock %}
+
 </body>
 </html>

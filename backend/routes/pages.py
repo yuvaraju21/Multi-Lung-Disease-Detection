@@ -11,6 +11,7 @@ from routes.api import PATIENT_RE, _record_json
 from services import case_report as case_service, db, evaluation, project_info
 from services.analysis import load_model_card, run_analysis
 from services.preprocessing import ImageError
+from services.model_loader import get_engine
 
 pages = Blueprint("pages", __name__)
 
@@ -29,7 +30,9 @@ CLASS_COLORS = {"COVID-19": "#f59e0b", "Normal": "#7c3aed", "Pneumonia": "#2563e
                 "Tuberculosis": "#16a34a", "Lung Cancer": "#e11d48"}
 
 
-def _engine():
+def _engine(load=False):
+    if load:
+        return get_engine()
     return current_app.config.get("ENGINE")
 
 
@@ -152,7 +155,7 @@ def settings():
 # ----------------------------------------------------------------------------- prediction + history actions
 @pages.post("/predict")
 def predict():
-    engine = _engine()
+    engine = _engine(load=True)
     if engine is None:
         return jsonify({"error": "The AI model is not loaded: " + (current_app.config.get("ENGINE_ERROR") or "unknown error")}), 503
     file = request.files.get("ct_image")

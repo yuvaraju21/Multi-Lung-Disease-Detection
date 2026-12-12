@@ -12,6 +12,7 @@ from services import db
 from services.analysis import load_model_card, render_gradcam, run_analysis
 from services.preprocessing import ImageError
 from services.report import build_report
+from services.model_loader import get_engine
 
 api = Blueprint("api", __name__, url_prefix="/api")
 PATIENT_RE = re.compile(r"^[\w\-. /]{0,64}$")
@@ -21,7 +22,9 @@ def err(message: str, status: int = 400):
     return jsonify({"error": message}), status
 
 
-def _engine():
+def _engine(load=False):
+    if load:
+        return get_engine()
     return current_app.config.get("ENGINE")
 
 
@@ -77,7 +80,7 @@ def stats():
 # ----------------------------------------------------------------------------- analysis
 @api.post("/analyze")
 def analyze():
-    engine = _engine()
+    engine = _engine(load=True)
     if engine is None:
         return err("The AI model is not loaded: " + (current_app.config.get("ENGINE_ERROR") or "unknown error"), 503)
     file = request.files.get("ct_image")
